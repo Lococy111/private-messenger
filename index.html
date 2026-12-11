@@ -949,7 +949,23 @@ function escapeHtml(str) {
       const userId = normalizeUserId(firstName, lastName);
       const email = getAuthEmail(userId);
       const userRef = ref(db, `users/${userId}`);
-      const snap = await get(userRef);
+     let snap;
+try {
+  await signInWithEmailAndPassword(auth, email, pass);
+  snap = await get(userRef);
+} catch (err) {
+  if (err.code === "auth/user-not-found" || err.code === "auth/invalid-credential") {
+    await createUserWithEmailAndPassword(auth, email, pass);
+    await set(userRef, {
+      name: firstName,
+      surname: lastName,
+      createdAt: Date.now()
+    });
+    snap = await get(userRef);
+  } else {
+    throw err;
+  }
+}
 
       let canonicalName = fullName;
       isManualAuthFlow = true;
